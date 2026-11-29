@@ -24,6 +24,16 @@ variable "admin_password" {
   default     = "P@ssw0rd1234!"
 }
 
+variable "key_vault_name" {
+  type        = string
+  description = "Globally unique 3-24 character name for the Azure Key Vault."
+
+  validation {
+    condition     = can(regex("^[A-Za-z][A-Za-z0-9]{1}[A-Za-z0-9-]{0,21}[A-Za-z0-9]$", var.key_vault_name)) && !strcontains(var.key_vault_name, "--")
+    error_message = "key_vault_name must be 3-24 characters, start with a letter, end with a letter or number, and contain no consecutive hyphens."
+  }
+}
+
 variable "storage_account_type" {
   type        = string
   description = "This is the OS disk storage type."
