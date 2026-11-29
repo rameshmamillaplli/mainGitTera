@@ -1,0 +1,1 @@
+Get-DbaDatabase -SqlInstance "localhost" | Select-Object Name, State, RecoveryModel | Format-Table -AutoSize
