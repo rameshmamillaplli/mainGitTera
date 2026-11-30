@@ -124,7 +124,9 @@ resource "azurerm_key_vault_access_policy" "keyvaultpolicy" {
   tenant_id    = "29bebd42-f1ff-4c3d-9688-067e3460dc1f"
   object_id    = "94357e9c-2192-4102-b3b7-9cdb9d614b92" # Replace with the actual object ID of the user or service principal
   key_permissions = [
+    "Create",
     "Get",
+    "Import",
   ]
 
   secret_permissions = [
