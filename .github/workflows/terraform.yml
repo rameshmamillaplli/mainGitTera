@@ -17,9 +17,23 @@ on:
       - "**/*.tfvars.example"
       - ".terraform.lock.hcl"
       - ".github/workflows/terraform.yml"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Terraform action to run (apply requires production environment approval)
+        required: true
+        type: choice
+        options:
+          - plan
+          - apply
+        default: plan
 
 permissions:
   contents: read
+
+concurrency:
+  group: terraform-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   validate:
@@ -42,3 +56,116 @@ jobs:
 
       - name: Validate configuration
         run: terraform validate -no-color
+
+  plan:
+    name: Plan
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_admin_password: ${{ secrets.TF_ADMIN_PASSWORD }}
+      TF_VAR_key_vault_name: ${{ vars.TF_KEY_VAULT_NAME }}
+      TF_BACKEND_RESOURCE_GROUP: ${{ vars.TF_BACKEND_RESOURCE_GROUP }}
+      TF_BACKEND_STORAGE_ACCOUNT: ${{ vars.TF_BACKEND_STORAGE_ACCOUNT }}
+      TF_BACKEND_CONTAINER: ${{ vars.TF_BACKEND_CONTAINER }}
+      TF_BACKEND_KEY: ${{ vars.TF_BACKEND_KEY }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.9
+
+      - name: Check required configuration
+        shell: bash
+        run: |
+          : "${ARM_CLIENT_ID:?Set the AZURE_CLIENT_ID repository variable}"
+          : "${ARM_TENANT_ID:?Set the AZURE_TENANT_ID repository variable}"
+          : "${ARM_SUBSCRIPTION_ID:?Set the AZURE_SUBSCRIPTION_ID repository variable}"
+          : "${TF_VAR_admin_password:?Set the TF_ADMIN_PASSWORD repository secret}"
+          : "${TF_VAR_key_vault_name:?Set the TF_KEY_VAULT_NAME repository variable}"
+          : "${TF_BACKEND_RESOURCE_GROUP:?Set the TF_BACKEND_RESOURCE_GROUP repository variable}"
+          : "${TF_BACKEND_STORAGE_ACCOUNT:?Set the TF_BACKEND_STORAGE_ACCOUNT repository variable}"
+          : "${TF_BACKEND_CONTAINER:?Set the TF_BACKEND_CONTAINER repository variable}"
+          : "${TF_BACKEND_KEY:?Set the TF_BACKEND_KEY repository variable}"
+
+      - name: Prepare Terraform variables
+        run: cp terraform.tfvars.example terraform.tfvars
+
+      - name: Initialize Terraform
+        shell: bash
+        run: |
+          terraform init -input=false \
+            -backend-config="resource_group_name=$TF_BACKEND_RESOURCE_GROUP" \
+            -backend-config="storage_account_name=$TF_BACKEND_STORAGE_ACCOUNT" \
+            -backend-config="container_name=$TF_BACKEND_CONTAINER" \
+            -backend-config="key=$TF_BACKEND_KEY"
+
+      - name: Create Terraform plan
+        run: terraform plan -input=false -no-color -out=tfplan
+
+      - name: Upload plan for approved apply
+        if: github.event_name == 'workflow_dispatch' && inputs.action == 'apply'
+        uses: actions/upload-artifact@v4
+        with:
+          name: terraform-plan
+          path: tfplan
+          retention-days: 1
+
+  apply:
+    name: Apply approved plan
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'apply' && github.ref == 'refs/heads/main'
+    needs: plan
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_admin_password: ${{ secrets.TF_ADMIN_PASSWORD }}
+      TF_VAR_key_vault_name: ${{ vars.TF_KEY_VAULT_NAME }}
+      TF_BACKEND_RESOURCE_GROUP: ${{ vars.TF_BACKEND_RESOURCE_GROUP }}
+      TF_BACKEND_STORAGE_ACCOUNT: ${{ vars.TF_BACKEND_STORAGE_ACCOUNT }}
+      TF_BACKEND_CONTAINER: ${{ vars.TF_BACKEND_CONTAINER }}
+      TF_BACKEND_KEY: ${{ vars.TF_BACKEND_KEY }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.9
+
+      - name: Download reviewed plan
+        uses: actions/download-artifact@v4
+        with:
+          name: terraform-plan
+
+      - name: Prepare Terraform variables
+        run: cp terraform.tfvars.example terraform.tfvars
+
+      - name: Initialize Terraform
+        shell: bash
+        run: |
+          terraform init -input=false \
+            -backend-config="resource_group_name=$TF_BACKEND_RESOURCE_GROUP" \
+            -backend-config="storage_account_name=$TF_BACKEND_STORAGE_ACCOUNT" \
+            -backend-config="container_name=$TF_BACKEND_CONTAINER" \
+            -backend-config="key=$TF_BACKEND_KEY"
+
+      - name: Apply reviewed plan
+        run: terraform apply -input=false -no-color tfplan

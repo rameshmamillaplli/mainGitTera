@@ -21,7 +21,6 @@ variable "admin_password" {
   type        = string
   description = "This is the admin password for the virtual machine."
   sensitive   = true
-  default     = "Virtusa@2026"
 }
 
 variable "key_vault_name" {

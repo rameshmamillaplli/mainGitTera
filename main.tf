@@ -119,17 +119,8 @@ resource "azurerm_storage_container" "appcontainer" {
   storage_account_id    = azurerm_storage_account.appstorageaccount.id
   container_access_type = "private"
 }
-resource "azurerm_key_vault" "azurerm_key_vault" {
-  name                       = "testvault"
-  location                   = azurerm_resource_group.appgrp.location
-  resource_group_name        = azurerm_resource_group.appgrp.name
-  sku_name                   = "standard"
-  tenant_id                  = "29bebd42-f1ff-4c3d-9688-067e3460dc1f"
-  rbac_authorization_enabled = true
-}
-
 resource "azurerm_key_vault_access_policy" "keyvaultpolicy" {
-  key_vault_id = azurerm_key_vault.azurerm_key_vault.id
+  key_vault_id = azurerm_key_vault.app.id
   tenant_id    = "29bebd42-f1ff-4c3d-9688-067e3460dc1f"
   object_id    = "94357e9c-2192-4102-b3b7-9cdb9d614b92" # Replace with the actual object ID of the user or service principal
   key_permissions = [

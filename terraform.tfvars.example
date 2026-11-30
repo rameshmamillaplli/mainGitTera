@@ -1,0 +1,57 @@
+network_interface_count = 2
+vmcount                 = 2
+subnet_information = {
+  websubnet01 = { cidrblock = "10.0.0.0/24" }
+  appsubnet01 = { cidrblock = "10.0.1.0/24" }
+  devsubnet01 = { cidrblock = "10.0.2.0/24" }
+}
+image_publisher                       = "MicrosoftWindowsServer"
+image_offer                           = "WindowsServer"
+image_sku                             = "2022-DataCenter"
+image_version                         = "latest"
+ip_configure_name                     = "internal"
+ip_conf_private_ip_address_allocation = "Dynamic"
+nsgs_for_subnets = {
+  app_nsg = { nsg_name = "app-nsg", subnet_name = "appsubnet01" }
+  web_nsg = { nsg_name = "web-nsg", subnet_name = "websubnet01" }
+  db_nsg  = { nsg_name = "db-nsg", subnet_name = "devsubnet01" }
+}
+security_rule = {
+  web_nsg_rule = {
+    name                       = "web-nsg-rule"
+    priority                   = 100
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "443"
+    source_address_prefix      = "*"
+    destination_address_prefix = "*"
+  }
+  app_nsg_rule = {
+    name                       = "app-nsg-rule"
+    priority                   = 103
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "*"
+    source_address_prefix      = "*"
+    destination_address_prefix = "*"
+  }
+  db_nsg_rule = {
+    name                       = "db-nsg-rule"
+    priority                   = 101
+    direction                  = "Outbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "5542"
+    source_address_prefix      = "*"
+    destination_address_prefix = "*"
+  }
+}
+storage_blob_properties = {
+  versioning_enabled      = true
+  delete_retention_policy = { days = 7 }
+}

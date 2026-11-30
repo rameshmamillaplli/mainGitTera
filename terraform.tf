@@ -5,6 +5,11 @@ terraform {
       version = "5.8.0"
     }
   }
+
+  backend "azurerm" {
+    use_oidc         = true
+    use_azuread_auth = true
+  }
 }
 
 provider "azurerm" {
@@ -14,7 +19,5 @@ provider "azurerm" {
     }
   }
 
-  tenant_id       = "29bebd42-f1ff-4c3d-9688-067e3460dc1f"
-  subscription_id = "1111c70d-3fb1-47fe-8e6e-b9cdaa8b050e"
-  use_cli         = true
+  use_oidc = true
 }
