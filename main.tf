@@ -139,6 +139,9 @@ resource "azurerm_key_vault_access_policy" "keyvaultpolicy" {
 
   secret_permissions = [
     "get",
+    "list",
+    "set",
+    "delete",
   ]
 }
 
