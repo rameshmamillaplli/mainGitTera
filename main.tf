@@ -100,8 +100,8 @@ resource "azurerm_windows_virtual_machine" "webvm" {
   }
 }
 
-resource "azurerm_storage_account" "appstorageaccount" {
-  name                     = "appstorage753159"
+resource "azurerm_storage_account" "myappstorageaccount" {
+  name                     = "myappstorage753159"
   resource_group_name      = azurerm_resource_group.appgrp.name
   location                 = azurerm_resource_group.appgrp.location
   account_tier             = "Standard"
@@ -116,11 +116,11 @@ resource "azurerm_storage_account" "appstorageaccount" {
 }
 resource "azurerm_storage_container" "appcontainer" {
   name                  = "appcontainer"
-  storage_account_id    = azurerm_storage_account.appstorageaccount.id
+  storage_account_id    = azurerm_storage_account.myappstorageaccount.id
   container_access_type = "private"
 }
 resource "azurerm_key_vault" "azurerm_key_vault" {
-  name                       = "testvault"
+  name                       = "kv-ci-753159"
   location                   = azurerm_resource_group.appgrp.location
   resource_group_name        = azurerm_resource_group.appgrp.name
   sku_name                   = "standard"
@@ -135,6 +135,10 @@ resource "azurerm_key_vault_access_policy" "keyvaultpolicy" {
 
   key_permissions = [
     "Get",
+    "Update",
+    "Create",
+    "Delete",
+    "List",
   ]
 
   secret_permissions = [
