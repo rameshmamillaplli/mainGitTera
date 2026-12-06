@@ -1,4 +1,3 @@
-
 terraform {
   required_providers {
     azurerm = {
@@ -6,6 +5,9 @@ terraform {
       version = "5.8.0"
     }
   }
+
+  # Remote state is stored in a separately provisioned Azure Storage account.
+  backend "azurerm" {}
 }
 
 provider "azurerm" {
@@ -16,4 +18,3 @@ provider "azurerm" {
   }
   use_oidc = true
 }
-
