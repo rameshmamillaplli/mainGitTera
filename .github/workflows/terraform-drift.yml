@@ -1,0 +1,75 @@
+name: Terraform Drift Detection
+
+on:
+  schedule:
+    - cron: "23 2 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-drift-main
+  cancel-in-progress: false
+
+jobs:
+  drift:
+    name: Read-only Terraform drift plan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      ARM_USE_OIDC: "true"
+      ARM_USE_AZUREAD: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_admin_password: ${{ secrets.TF_ADMIN_PASSWORD }}
+      TF_VAR_key_vault_name: ${{ vars.TF_KEY_VAULT_NAME }}
+      TF_BACKEND_RESOURCE_GROUP: ${{ vars.TF_BACKEND_RESOURCE_GROUP }}
+      TF_BACKEND_STORAGE_ACCOUNT: ${{ vars.TF_BACKEND_STORAGE_ACCOUNT }}
+      TF_BACKEND_CONTAINER: ${{ vars.TF_BACKEND_CONTAINER }}
+      TF_BACKEND_KEY: ${{ vars.TF_BACKEND_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.9
+      - name: Validate required configuration
+        shell: bash
+        run: |
+          : "${ARM_CLIENT_ID:?Set AZURE_CLIENT_ID}"
+          : "${ARM_TENANT_ID:?Set AZURE_TENANT_ID}"
+          : "${ARM_SUBSCRIPTION_ID:?Set AZURE_SUBSCRIPTION_ID}"
+          : "${TF_VAR_admin_password:?Set TF_ADMIN_PASSWORD}"
+          : "${TF_VAR_key_vault_name:?Set TF_KEY_VAULT_NAME}"
+          : "${TF_BACKEND_RESOURCE_GROUP:?Set TF_BACKEND_RESOURCE_GROUP}"
+          : "${TF_BACKEND_STORAGE_ACCOUNT:?Set TF_BACKEND_STORAGE_ACCOUNT}"
+          : "${TF_BACKEND_CONTAINER:?Set TF_BACKEND_CONTAINER}"
+          : "${TF_BACKEND_KEY:?Set TF_BACKEND_KEY}"
+      - name: Prepare non-secret Terraform variables
+        run: cp terraform.tfvars.example terraform.tfvars
+      - name: Initialize remote backend with OIDC
+        shell: bash
+        run: |
+          terraform init -input=false             -backend-config="resource_group_name=$TF_BACKEND_RESOURCE_GROUP"             -backend-config="storage_account_name=$TF_BACKEND_STORAGE_ACCOUNT"             -backend-config="container_name=$TF_BACKEND_CONTAINER"             -backend-config="key=$TF_BACKEND_KEY"             -backend-config="use_oidc=true"             -backend-config="use_azuread_auth=true"             -backend-config="client_id=$ARM_CLIENT_ID"             -backend-config="tenant_id=$ARM_TENANT_ID"             -backend-config="subscription_id=$ARM_SUBSCRIPTION_ID"
+      - name: Detect drift (never applies)
+        shell: bash
+        run: |
+          set +e
+          terraform plan -input=false -no-color -detailed-exitcode
+          result=$?
+          set -e
+          if [ "$result" -eq 2 ]; then
+            echo "::warning::Terraform detected drift or proposed changes. Review this run's plan output."
+            exit 0
+          elif [ "$result" -ne 0 ]; then
+            echo "::error::Terraform plan failed with exit code $result."
+            exit "$result"
+          fi
+          echo "No drift detected."
