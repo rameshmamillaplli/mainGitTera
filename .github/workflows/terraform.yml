@@ -35,25 +35,9 @@ concurrency:
   group: terraform-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  TF_IN_AUTOMATION: "true"
-  TF_INPUT: "false"
-  ARM_USE_OIDC: "true"
-  ARM_USE_AZUREAD: "true"
-  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
-  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
-  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-  TF_VAR_admin_password: ${{ secrets.TF_ADMIN_PASSWORD }}
-  TF_VAR_key_vault_name: ${{ vars.TF_KEY_VAULT_NAME }}
-  TF_BACKEND_RESOURCE_GROUP: ${{ vars.TF_BACKEND_RESOURCE_GROUP }}
-  TF_BACKEND_STORAGE_ACCOUNT: ${{ vars.TF_BACKEND_STORAGE_ACCOUNT }}
-  TF_BACKEND_CONTAINER: ${{ vars.TF_BACKEND_CONTAINER }}
-  TF_BACKEND_KEY: ${{ vars.TF_BACKEND_KEY }}
-
 jobs:
   validate:
-    name: Format and validate (no Azure access)
-    if: github.event_name == 'pull_request'
+    name: Format and validate (no Azure credentials)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -70,10 +54,25 @@ jobs:
   plan:
     name: Azure OIDC Terraform plan
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    needs: validate
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      ARM_USE_OIDC: "true"
+      ARM_USE_AZUREAD: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_admin_password: ${{ secrets.TF_ADMIN_PASSWORD }}
+      TF_VAR_key_vault_name: ${{ vars.TF_KEY_VAULT_NAME }}
+      TF_BACKEND_RESOURCE_GROUP: ${{ vars.TF_BACKEND_RESOURCE_GROUP }}
+      TF_BACKEND_STORAGE_ACCOUNT: ${{ vars.TF_BACKEND_STORAGE_ACCOUNT }}
+      TF_BACKEND_CONTAINER: ${{ vars.TF_BACKEND_CONTAINER }}
+      TF_BACKEND_KEY: ${{ vars.TF_BACKEND_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
@@ -120,6 +119,20 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+      ARM_USE_OIDC: "true"
+      ARM_USE_AZUREAD: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_admin_password: ${{ secrets.TF_ADMIN_PASSWORD }}
+      TF_VAR_key_vault_name: ${{ vars.TF_KEY_VAULT_NAME }}
+      TF_BACKEND_RESOURCE_GROUP: ${{ vars.TF_BACKEND_RESOURCE_GROUP }}
+      TF_BACKEND_STORAGE_ACCOUNT: ${{ vars.TF_BACKEND_STORAGE_ACCOUNT }}
+      TF_BACKEND_CONTAINER: ${{ vars.TF_BACKEND_CONTAINER }}
+      TF_BACKEND_KEY: ${{ vars.TF_BACKEND_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
