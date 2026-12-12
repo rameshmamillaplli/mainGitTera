@@ -86,6 +86,16 @@ If there is no existing state, first confirm that the target Azure resources are
 
 The saved plan artifact can contain sensitive values. It is retained for one day and must be treated as sensitive.
 
+## Initialize locally
+
+For a local run, set the four `TF_BACKEND_*` environment variables described above, then run:
+
+```powershell
+.\init-terraform.ps1
+```
+
+The script verifies Azure CLI authentication and supplies the complete AzureRM backend configuration. To migrate existing local state, run `.\init-terraform.ps1 -MigrateState` only after securing a backup of the state file.
+
 ## Important configuration review
 
 The workflows do not change Azure resources by themselves. The first plan must be reviewed carefully. In particular, audit the existing hard-coded Key Vault names, tenant/object IDs, network security rules, VM zones/counts, and any duplicate Key Vault resources in the Terraform files before approving an apply.
