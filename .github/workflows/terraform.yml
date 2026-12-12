@@ -78,6 +78,12 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.14.9
+      - name: Authenticate to Azure with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Validate required GitHub configuration
         shell: bash
         run: |
@@ -99,7 +105,17 @@ jobs:
       - name: Initialize AzureRM remote state with OIDC and Entra ID
         shell: bash
         run: |
-          terraform init -input=false             -backend-config="resource_group_name=$TF_BACKEND_RESOURCE_GROUP"             -backend-config="storage_account_name=$TF_BACKEND_STORAGE_ACCOUNT"             -backend-config="container_name=$TF_BACKEND_CONTAINER"             -backend-config="key=$TF_BACKEND_KEY"             -backend-config="use_oidc=true"             -backend-config="use_azuread_auth=true"             -backend-config="client_id=$ARM_CLIENT_ID"             -backend-config="tenant_id=$ARM_TENANT_ID"             -backend-config="subscription_id=$ARM_SUBSCRIPTION_ID"
+          terraform init -input=false \
+            -backend-config="resource_group_name=$TF_BACKEND_RESOURCE_GROUP" \
+            -backend-config="storage_account_name=$TF_BACKEND_STORAGE_ACCOUNT" \
+            -backend-config="container_name=$TF_BACKEND_CONTAINER" \
+            -backend-config="key=$TF_BACKEND_KEY" \
+            -backend-config="use_cli=false" \
+            -backend-config="use_oidc=true" \
+            -backend-config="use_azuread_auth=true" \
+            -backend-config="client_id=$ARM_CLIENT_ID" \
+            -backend-config="tenant_id=$ARM_TENANT_ID" \
+            -backend-config="subscription_id=$ARM_SUBSCRIPTION_ID"
       - name: Create Terraform plan
         run: terraform plan -input=false -no-color -out=tfplan
       - name: Upload exact plan for the protected apply job
@@ -138,6 +154,12 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.14.9
+      - name: Authenticate to Azure with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Download exact plan created by the plan job
         uses: actions/download-artifact@v4
         with:
@@ -147,6 +169,16 @@ jobs:
       - name: Initialize the same remote backend
         shell: bash
         run: |
-          terraform init -input=false             -backend-config="resource_group_name=$TF_BACKEND_RESOURCE_GROUP"             -backend-config="storage_account_name=$TF_BACKEND_STORAGE_ACCOUNT"             -backend-config="container_name=$TF_BACKEND_CONTAINER"             -backend-config="key=$TF_BACKEND_KEY"             -backend-config="use_oidc=true"             -backend-config="use_azuread_auth=true"             -backend-config="client_id=$ARM_CLIENT_ID"             -backend-config="tenant_id=$ARM_TENANT_ID"             -backend-config="subscription_id=$ARM_SUBSCRIPTION_ID"
+          terraform init -input=false \
+            -backend-config="resource_group_name=$TF_BACKEND_RESOURCE_GROUP" \
+            -backend-config="storage_account_name=$TF_BACKEND_STORAGE_ACCOUNT" \
+            -backend-config="container_name=$TF_BACKEND_CONTAINER" \
+            -backend-config="key=$TF_BACKEND_KEY" \
+            -backend-config="use_cli=false" \
+            -backend-config="use_oidc=true" \
+            -backend-config="use_azuread_auth=true" \
+            -backend-config="client_id=$ARM_CLIENT_ID" \
+            -backend-config="tenant_id=$ARM_TENANT_ID" \
+            -backend-config="subscription_id=$ARM_SUBSCRIPTION_ID"
       - name: Apply the exact reviewed plan
         run: terraform apply -input=false -no-color tfplan

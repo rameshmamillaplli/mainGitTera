@@ -7,7 +7,10 @@ terraform {
   }
 
   # Remote state is stored in a separately provisioned Azure Storage account.
-  backend "azurerm" {}
+  backend "azurerm" {
+    use_azuread_auth = true
+    use_oidc         = false
+  }
 }
 
 provider "azurerm" {

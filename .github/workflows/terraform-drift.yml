@@ -41,6 +41,12 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.14.9
+      - name: Authenticate to Azure with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Validate required configuration
         shell: bash
         run: |
@@ -58,7 +64,17 @@ jobs:
       - name: Initialize remote backend with OIDC
         shell: bash
         run: |
-          terraform init -input=false             -backend-config="resource_group_name=$TF_BACKEND_RESOURCE_GROUP"             -backend-config="storage_account_name=$TF_BACKEND_STORAGE_ACCOUNT"             -backend-config="container_name=$TF_BACKEND_CONTAINER"             -backend-config="key=$TF_BACKEND_KEY"             -backend-config="use_oidc=true"             -backend-config="use_azuread_auth=true"             -backend-config="client_id=$ARM_CLIENT_ID"             -backend-config="tenant_id=$ARM_TENANT_ID"             -backend-config="subscription_id=$ARM_SUBSCRIPTION_ID"
+          terraform init -input=false \
+            -backend-config="resource_group_name=$TF_BACKEND_RESOURCE_GROUP" \
+            -backend-config="storage_account_name=$TF_BACKEND_STORAGE_ACCOUNT" \
+            -backend-config="container_name=$TF_BACKEND_CONTAINER" \
+            -backend-config="key=$TF_BACKEND_KEY" \
+            -backend-config="use_cli=false" \
+            -backend-config="use_oidc=true" \
+            -backend-config="use_azuread_auth=true" \
+            -backend-config="client_id=$ARM_CLIENT_ID" \
+            -backend-config="tenant_id=$ARM_TENANT_ID" \
+            -backend-config="subscription_id=$ARM_SUBSCRIPTION_ID"
       - name: Detect drift (never applies)
         shell: bash
         run: |
